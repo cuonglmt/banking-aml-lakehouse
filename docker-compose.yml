@@ -1,8 +1,8 @@
 services:
   minio:
     # Upstream minio/minio community images were removed from Docker Hub in Oct 2025;
-    # using Chainguard's multi-arch (amd64/arm64) MinIO image pinned by immutable OCI digest.
-    image: cgr.dev/chainguard/minio@sha256:04fead3c4ae544a06704b8f3d60e6afb5051a79a2e9ce99d8296089458335f24
+    # using Silo (pgsty/silo), a drop-in multi-arch (amd64/arm64) MinIO fork with full Web Console.
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: aml-minio
     command: server /data --console-address ":9001"
     environment:
@@ -15,7 +15,7 @@ services:
       - minio-data:/data
     mem_limit: 512m
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:9000/minio/health/live || curl -sf http://localhost:9000/minio/health/live"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live || wget -q --spider http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -24,7 +24,7 @@ services:
       - lakehouse-net
 
   minio-init:
-    image: cgr.dev/chainguard/minio-client@sha256:21ebb3d509cd74b318e0b8b9eccf12d9d165cf82483f49c4bfe5852e1759267e
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: aml-minio-init
     depends_on:
       minio:
@@ -39,10 +39,11 @@ services:
       - -c
       - |
         set -eu
-        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
-        mc mb --ignore-existing "local/$${RAW_DATA_BUCKET}"
-        mc mb --ignore-existing "local/$${WAREHOUSE_BUCKET}"
-        mc ls local
+        MC_BIN="$$(command -v mc || command -v mcli)"
+        "$${MC_BIN}" alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        "$${MC_BIN}" mb --ignore-existing "local/$${RAW_DATA_BUCKET}"
+        "$${MC_BIN}" mb --ignore-existing "local/$${WAREHOUSE_BUCKET}"
+        "$${MC_BIN}" ls local
     mem_limit: 256m
     restart: "no"
     networks:
