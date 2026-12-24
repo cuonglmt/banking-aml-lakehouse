@@ -103,12 +103,13 @@ def create_spark_session(
         .config(f"spark.sql.catalog.{cat}.s3.secret-access-key", cfg.minio_secret_key)
         .config(f"spark.sql.catalog.{cat}.client.region", cfg.aws_region)
         .config("spark.sql.defaultCatalog", cat)
-        # Hadoop S3A configuration for reading raw CSVs from s3a://raw-data/
+        # Hadoop S3A configuration for reading raw CSVs and Iceberg remove_orphan_files on s3://
         .config("spark.hadoop.fs.s3a.endpoint", cfg.minio_endpoint)
         .config("spark.hadoop.fs.s3a.access.key", cfg.minio_access_key)
         .config("spark.hadoop.fs.s3a.secret.key", cfg.minio_secret_key)
         .config("spark.hadoop.fs.s3a.path.style.access", "true")
         .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
+        .config("spark.hadoop.fs.s3.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
         .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
         .config("spark.hadoop.fs.s3a.endpoint.region", cfg.aws_region)
     )
